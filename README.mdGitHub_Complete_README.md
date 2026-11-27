@@ -73,4 +73,4 @@ Designed strictly for trusted local Wi-Fi networks (do not port-forward 8765 to 
 
 Protected by PIN authentication and brute-force rate limiting.
 
-Licensed under the MIT License — see LICENSE. https://www.google.com/search?q=LICENSE
+Licensed under the MIT License — see LICENSE.https://mit-license.org/
