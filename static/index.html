@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090d16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <title>Sourabh PC Remote · v3.0.1</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <!-- Login / Pairing Screen -->
+  <section id="login-screen" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-badge">v3.0.1 · LOCAL WI-FI</div>
+      <div class="login-logo" aria-hidden="true">🖥️</div>
+      <h1>Sourabh <span>PC Remote</span></h1>
+      <p class="muted">Enter the PIN shown in your PC server terminal to pair this device.</p>
+      <form id="login-form" class="login-form">
+        <input id="pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter Server PIN" maxlength="24" required>
+        <button type="submit" id="connect-btn" class="btn btn-primary btn-lg">Connect to PC</button>
+      </form>
+      <div id="login-error" class="error-text" role="alert"></div>
+      <p class="tiny muted">Keep your phone and PC on the same trusted Wi-Fi network.</p>
+    </div>
+  </section>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Sidebar (Desktop & Landscape Tablet) -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">SOURABH PC REMOTE</div>
+          <div class="brand-sub">v3.0.1 · Web PWA</div>
+        </div>
+      </div>
+      <nav class="side-nav" id="side-nav">
+        <button class="nav-item active" data-tab="dashboard"><span>🏠</span>Dashboard</button>
+        <button class="nav-item" data-tab="screen"><span>🖥️</span>Live Screen</button>
+        <button class="nav-item" data-tab="touchpad"><span>🖱️</span>Touchpad</button>
+        <button class="nav-item" data-tab="keyboard"><span>⌨️</span>Keyboard</button>
+        <button class="nav-item" data-tab="apps"><span>🚀</span>Applications</button>
+        <button class="nav-item" data-tab="files"><span>📁</span>File Manager</button>
+        <button class="nav-item" data-tab="monitor"><span>📊</span>System Monitor</button>
+        <button class="nav-item" data-tab="media"><span>🎵</span>Media &amp; Volume</button>
+        <button class="nav-item" data-tab="settings"><span>⚙️</span>Settings</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-pill online" id="sidebar-status">● Connected</div>
+        <button class="btn btn-danger-soft btn-sm" id="sidebar-logout">Disconnect</button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="topbar-title" id="topbar-title">Dashboard</div>
+          <div class="topbar-sub" id="topbar-host">PC Remote v3.0.1</div>
+        </div>
+        <div class="topbar-right">
+          <button id="install-pwa-btn" class="btn btn-primary btn-xs" hidden>Install App</button>
+          <span class="status-pill online" id="header-status">● Online</span>
+        </div>
+      </header>
+
+      <!-- Tab Content Area -->
+      <main class="content-area">
+        <!-- 1. DASHBOARD -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <div class="hero-card">
+            <div>
+              <div class="eyebrow">CONNECTED WORKSTATION</div>
+              <h2 id="dash-hostname">Windows PC</h2>
+              <p class="muted" id="dash-endpoint">http://127.0.0.1:8765</p>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-sm" data-goto="screen">View Screen</button>
+              <button class="btn btn-secondary btn-sm" data-power="lock">🔒 Lock</button>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">CPU Usage</div>
+              <div class="stat-val" id="dash-cpu">--%</div>
+              <div class="progress"><div class="progress-bar" id="dash-cpu-bar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Memory (RAM)</div>
+              <div class="stat-val" id="dash-ram">--%</div>
+              <div class="progress"><div class="progress-bar accent-emerald" id="dash-ram-bar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Disk (C:)</div>
+              <div class="stat-val" id="dash-disk">--%</div>
+              <div class="progress"><div class="progress-bar accent-amber" id="dash-disk-bar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Battery</div>
+              <div class="stat-val" id="dash-bat">AC / --</div>
+              <div class="progress"><div class="progress-bar accent-cyan" id="dash-bat-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Quick Volume &amp; Media</h3>
+              <span class="badge" id="dash-vol-label">--%</span>
+            </div>
+            <div class="slider-row">
+              <button class="btn btn-secondary btn-sm" data-volume="mute">🔇</button>
+              <input type="range" id="dash-vol-slider" min="0" max="100" value="50" aria-label="Master Volume">
+              <button class="btn btn-secondary btn-sm" data-volume="up">🔊</button>
+            </div>
+            <div class="btn-row four mt-sm">
+              <button class="btn btn-secondary" data-media="previous">⏮ Prev</button>
+              <button class="btn btn-primary" data-media="play-pause">⏯ Play</button>
+              <button class="btn btn-secondary" data-media="next">Next ⏭</button>
+              <button class="btn btn-secondary" data-hotkey="alt,tab">Alt+Tab</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Quick Type to PC</h3></div>
+            <div class="input-row">
+              <input type="text" id="dash-type-input" placeholder="Type text to send to PC...">
+              <button class="btn btn-primary" id="dash-type-send">Send</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>All Modules</h3></div>
+            <div class="module-grid">
+              <button class="module-tile" data-goto="touchpad"><span>🖱️</span><strong>Touchpad</strong></button>
+              <button class="module-tile" data-goto="screen"><span>🖥️</span><strong>Live Screen</strong></button>
+              <button class="module-tile" data-goto="keyboard"><span>⌨️</span><strong>Keyboard</strong></button>
+              <button class="module-tile" data-goto="apps"><span>🚀</span><strong>Apps</strong></button>
+              <button class="module-tile" data-goto="files"><span>📁</span><strong>Files</strong></button>
+              <button class="module-tile" data-goto="monitor"><span>📊</span><strong>Monitor</strong></button>
+              <button class="module-tile" data-goto="media"><span>🎵</span><strong>Media</strong></button>
+              <button class="module-tile" data-goto="settings"><span>⚙️</span><strong>Settings</strong></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. LIVE SCREEN MIRRORING -->
+        <section class="tab-panel" id="tab-screen">
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm" id="screen-toggle">⏸ Pause Stream</button>
+            <select id="screen-tap-mode" aria-label="Tap action mode">
+              <option value="left">Tap: Left Click</option>
+              <option value="double">Tap: Double Click</option>
+              <option value="right">Tap: Right Click</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" id="screen-zoom-btn">🔍 Fit</button>
+            <button class="btn btn-secondary btn-sm" id="screen-refresh-btn">🔄</button>
+          </div>
+          <div class="screen-stage" id="screen-stage">
+            <img id="screen-img" alt="Live PC Screen Mirror" draggable="false">
+            <div class="screen-overlay-hint" id="screen-hint">Connecting to PC display...</div>
+          </div>
+          <div class="btn-row four">
+            <button class="btn btn-secondary" data-click="left">Left</button>
+            <button class="btn btn-secondary" data-click="right">Right</button>
+            <button class="btn btn-secondary" data-scroll="4">Scroll ↑</button>
+            <button class="btn btn-secondary" data-scroll="-4">Scroll ↓</button>
+          </div>
+        </section>
+
+        <!-- 3. TOUCHPAD -->
+        <section class="tab-panel" id="tab-touchpad">
+          <div class="touchpad-surface" id="touchpad">
+            <div class="touchpad-guide">
+              <div class="touchpad-icon">🖱️</div>
+              <strong>Touchpad Area</strong>
+              <span>1-finger drag: Move · Tap: Left click</span>
+              <span>2-finger drag: Scroll · 2-finger tap: Right click</span>
+            </div>
+          </div>
+          <div class="btn-row four">
+            <button class="btn btn-secondary" data-click="left">Left</button>
+            <button class="btn btn-secondary" id="drag-lock-btn">Drag: Off</button>
+            <button class="btn btn-secondary" data-click="middle">Middle</button>
+            <button class="btn btn-secondary" data-click="right">Right</button>
+          </div>
+          <div class="btn-row four">
+            <button class="btn btn-secondary" id="dbl-click-btn">Double Click</button>
+            <button class="btn btn-secondary" data-scroll="5">Scroll ↑</button>
+            <button class="btn btn-secondary" data-scroll="-5">Scroll ↓</button>
+            <button class="btn btn-secondary" data-hotkey="win,d">Show Desktop</button>
+          </div>
+        </section>
+
+        <!-- 4. KEYBOARD -->
+        <section class="tab-panel" id="tab-keyboard">
+          <div class="card">
+            <div class="card-head"><h3>Type Text</h3></div>
+            <div class="input-row">
+              <input type="text" id="kb-text-input" placeholder="Type anything and press Send...">
+              <button class="btn btn-primary" id="kb-send-btn">Send</button>
+            </div>
+            <div class="btn-row four mt-sm">
+              <button class="btn btn-secondary" data-key="esc">Esc</button>
+              <button class="btn btn-secondary" data-key="tab">Tab</button>
+              <button class="btn btn-secondary" data-key="backspace">⌫ Back</button>
+              <button class="btn btn-primary" data-key="enter">↵ Enter</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Quick Hotkeys</h3></div>
+            <div class="btn-row three">
+              <button class="btn btn-secondary" data-hotkey="ctrl,c">Ctrl + C</button>
+              <button class="btn btn-secondary" data-hotkey="ctrl,v">Ctrl + V</button>
+              <button class="btn btn-secondary" data-hotkey="ctrl,x">Ctrl + X</button>
+              <button class="btn btn-secondary" data-hotkey="ctrl,z">Ctrl + Z</button>
+              <button class="btn btn-secondary" data-hotkey="ctrl,a">Ctrl + A</button>
+              <button class="btn btn-secondary" data-hotkey="ctrl,s">Ctrl + S</button>
+              <button class="btn btn-secondary" data-hotkey="alt,tab">Alt + Tab</button>
+              <button class="btn btn-secondary" data-hotkey="alt,f4">Alt + F4</button>
+              <button class="btn btn-secondary" data-hotkey="win,d">Win + D</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Navigation &amp; Function Keys</h3></div>
+            <div class="dpad-grid">
+              <button class="btn btn-secondary" data-key="home">Home</button>
+              <button class="btn btn-secondary" data-key="up">▲</button>
+              <button class="btn btn-secondary" data-key="pageup">PgUp</button>
+              <button class="btn btn-secondary" data-key="left">◀</button>
+              <button class="btn btn-secondary" data-key="space">Space</button>
+              <button class="btn btn-secondary" data-key="right">▶</button>
+              <button class="btn btn-secondary" data-key="end">End</button>
+              <button class="btn btn-secondary" data-key="down">▼</button>
+              <button class="btn btn-secondary" data-key="pagedown">PgDn</button>
+            </div>
+            <div class="btn-row four mt-sm">
+              <button class="btn btn-secondary" data-key="delete">Delete</button>
+              <button class="btn btn-secondary" data-key="win">Win</button>
+              <button class="btn btn-secondary" data-key="printscreen">PrtSc</button>
+              <button class="btn btn-secondary" data-hotkey="ctrl,shift,esc">Task Mgr</button>
+            </div>
+            <div class="fn-grid mt-sm">
+              <button class="btn btn-secondary btn-xs" data-key="f1">F1</button>
+              <button class="btn btn-secondary btn-xs" data-key="f2">F2</button>
+              <button class="btn btn-secondary btn-xs" data-key="f3">F3</button>
+              <button class="btn btn-secondary btn-xs" data-key="f4">F4</button>
+              <button class="btn btn-secondary btn-xs" data-key="f5">F5</button>
+              <button class="btn btn-secondary btn-xs" data-key="f6">F6</button>
+              <button class="btn btn-secondary btn-xs" data-key="f7">F7</button>
+              <button class="btn btn-secondary btn-xs" data-key="f8">F8</button>
+              <button class="btn btn-secondary btn-xs" data-key="f9">F9</button>
+              <button class="btn btn-secondary btn-xs" data-key="f10">F10</button>
+              <button class="btn btn-secondary btn-xs" data-key="f11">F11</button>
+              <button class="btn btn-secondary btn-xs" data-key="f12">F12</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. APPLICATIONS -->
+        <section class="tab-panel" id="tab-apps">
+          <div class="toolbar">
+            <input type="search" id="app-search" placeholder="Search apps & shortcuts...">
+            <button class="btn btn-primary btn-sm" id="add-app-open">+ Add</button>
+          </div>
+          <div class="apps-grid" id="apps-grid"></div>
+        </section>
+
+        <!-- 6. FILE MANAGER -->
+        <section class="tab-panel" id="tab-files">
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm" id="file-upload-btn">⬆ Upload</button>
+            <button class="btn btn-secondary btn-sm" id="file-mkdir-btn">📁+ Folder</button>
+            <button class="btn btn-secondary btn-sm" id="file-up-btn">⬆ Up</button>
+            <button class="btn btn-secondary btn-sm" id="file-refresh-btn">🔄</button>
+            <input type="file" id="file-upload-input" multiple hidden>
+          </div>
+          <div class="path-bar" id="file-cwd">~/PCRemote</div>
+          <div id="file-upload-status" class="muted tiny"></div>
+          <div class="file-list" id="file-list"></div>
+        </section>
+
+        <!-- 7. SYSTEM MONITOR -->
+        <section class="tab-panel" id="tab-monitor">
+          <div class="toolbar">
+            <button class="btn btn-secondary btn-sm" id="mon-refresh-btn">🔄 Refresh Now</button>
+            <label class="toggle-chip">
+              <input type="checkbox" id="mon-auto" checked> Auto (2s)
+            </label>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">CPU Load</div>
+              <div class="stat-val" id="mon-cpu">--%</div>
+              <div class="stat-sub" id="mon-cores">-- cores</div>
+              <div class="progress"><div class="progress-bar" id="mon-cpu-bar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">RAM Memory</div>
+              <div class="stat-val" id="mon-ram">--%</div>
+              <div class="stat-sub" id="mon-ram-detail">-- / -- GB</div>
+              <div class="progress"><div class="progress-bar accent-emerald" id="mon-ram-bar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Primary Disk</div>
+              <div class="stat-val" id="mon-disk">--%</div>
+              <div class="stat-sub" id="mon-disk-detail">-- / -- GB</div>
+              <div class="progress"><div class="progress-bar accent-amber" id="mon-disk-bar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Battery &amp; Uptime</div>
+              <div class="stat-val" id="mon-bat">--</div>
+              <div class="stat-sub" id="mon-uptime">Uptime: --</div>
+              <div class="progress"><div class="progress-bar accent-cyan" id="mon-bat-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Power Controls</h3></div>
+            <div class="btn-row four">
+              <button class="btn btn-secondary" data-power="lock">🔒 Lock</button>
+              <button class="btn btn-secondary" data-power="sleep">🌙 Sleep</button>
+              <button class="btn btn-danger-soft" data-power-confirm="restart">🔁 Restart</button>
+              <button class="btn btn-danger-soft" data-power-confirm="shutdown">⏻ Shutdown</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. MEDIA & VOLUME -->
+        <section class="tab-panel" id="tab-media">
+          <div class="card">
+            <div class="card-head">
+              <h3>Master Volume (Pycaw)</h3>
+              <span class="badge" id="media-vol-badge">--%</span>
+            </div>
+            <div class="slider-row">
+              <button class="btn btn-secondary" data-volume="down">🔉 −</button>
+              <input type="range" id="media-vol-slider" min="0" max="100" value="50" aria-label="Master Volume Control">
+              <button class="btn btn-secondary" data-volume="up">🔊 +</button>
+            </div>
+            <div class="btn-row two mt-sm">
+              <button class="btn btn-secondary" id="media-mute-btn" data-volume="mute">🔇 Toggle Mute</button>
+              <button class="btn btn-secondary" id="media-sync-btn">🔄 Sync Volume</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Playback Transport</h3></div>
+            <div class="media-deck">
+              <button class="btn btn-secondary btn-lg" data-media="previous">⏮<small>Previous</small></button>
+              <button class="btn btn-primary btn-lg" data-media="play-pause">⏯<small>Play / Pause</small></button>
+              <button class="btn btn-secondary btn-lg" data-media="next">⏭<small>Next</small></button>
+            </div>
+            <div class="btn-row two mt-sm">
+              <button class="btn btn-secondary" data-media="stop">⏹ Stop</button>
+              <button class="btn btn-secondary" data-media="mute">🔇 Media Mute</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. SETTINGS -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="card">
+            <div class="card-head"><h3>Controls &amp; Display Preferences</h3></div>
+            <div class="setting-row">
+              <div>
+                <strong>Touchpad Sensitivity</strong>
+                <div class="tiny muted">Pointer speed multiplier (<span id="set-sens-val">1.8x</span>)</div>
+              </div>
+              <input type="range" id="set-sens" min="0.5" max="3.5" step="0.1" value="1.8">
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Screen Mirror Quality</strong>
+                <div class="tiny muted">JPEG compression quality</div>
+              </div>
+              <select id="set-quality">
+                <option value="35">Fast (35%)</option>
+                <option value="55" selected>Balanced (55%)</option>
+                <option value="80">Crisp (80%)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Screen Refresh Interval</strong>
+                <div class="tiny muted">Delay between frames</div>
+              </div>
+              <select id="set-interval">
+                <option value="80">Fast (80ms)</option>
+                <option value="150" selected>Smooth (150ms)</option>
+                <option value="300">Battery Saver (300ms)</option>
+                <option value="600">Low Bandwidth (600ms)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Haptic Feedback</strong>
+                <div class="tiny muted">Vibrate on button taps (Android Chrome)</div>
+              </div>
+              <input type="checkbox" id="set-haptic" checked>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Server Information</h3></div>
+            <div class="info-list" id="settings-info">
+              <div><span>Version</span><strong>3.0.1</strong></div>
+              <div><span>Host</span><strong id="info-host">--</strong></div>
+              <div><span>Wi-Fi Address</span><strong id="info-ip">--</strong></div>
+              <div><span>OS</span><strong id="info-os">--</strong></div>
+              <div><span>Shared Folder</span><strong id="info-share">--</strong></div>
+            </div>
+            <button class="btn btn-danger-soft btn-full mt-sm" id="settings-logout">Disconnect &amp; Clear Session</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav class="bottom-nav" aria-label="Mobile Navigation">
+        <button class="bnav-item active" data-tab="dashboard"><span>🏠</span>Home</button>
+        <button class="bnav-item" data-tab="touchpad"><span>🖱️</span>Pad</button>
+        <button class="bnav-item" data-tab="screen"><span>🖥️</span>Screen</button>
+        <button class="bnav-item" data-tab="keyboard"><span>⌨️</span>Keys</button>
+        <button class="bnav-item" id="more-menu-btn"><span>☰</span>More</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Mobile "More" Drawer -->
+  <div id="more-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <strong>All Remote Modules</strong>
+        <button class="btn btn-secondary btn-xs" id="more-close-btn">✕</button>
+      </div>
+      <div class="module-grid">
+        <button class="module-tile" data-tab-sheet="apps"><span>🚀</span><strong>Apps</strong></button>
+        <button class="module-tile" data-tab-sheet="files"><span>📁</span><strong>Files</strong></button>
+        <button class="module-tile" data-tab-sheet="monitor"><span>📊</span><strong>Monitor</strong></button>
+        <button class="module-tile" data-tab-sheet="media"><span>🎵</span><strong>Media</strong></button>
+        <button class="module-tile" data-tab-sheet="settings"><span>⚙️</span><strong>Settings</strong></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic In-Page Modal (Confirm / Add App / Mkdir) -->
+  <div id="modal-backdrop" class="sheet-backdrop" hidden>
+    <div class="modal-card">
+      <h3 id="modal-title">Confirm</h3>
+      <div id="modal-body"></div>
+      <div class="btn-row two mt-sm">
+        <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

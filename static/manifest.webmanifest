@@ -1,0 +1,26 @@
+{
+  "name": "Sourabh PC Remote",
+  "short_name": "PC Remote",
+  "version": "3.0.1",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a",
+  "description": "Local Wi-Fi web remote control for your PC — Touchpad, Live Screen, Keyboard, Apps, Files, System Monitor & Media.",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
